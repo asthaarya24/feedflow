@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FeedFlow — News Feed Simulator</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+
+  <div class="app">
+
+    <!-- ── Sidebar ── -->
+    <aside class="sidebar">
+      <div class="logo">
+        <span class="logo-icon">⬡</span>
+        <span class="logo-text">FeedFlow</span>
+      </div>
+      <p class="logo-sub">DAA + OS Simulator</p>
+
+      <nav class="nav">
+        <button class="nav-btn active" data-tab="sim">
+          <span class="nav-icon">▶</span> Simulation
+        </button>
+        <button class="nav-btn" data-tab="daa">
+          <span class="nav-icon">⚡</span> DAA Benchmark
+        </button>
+        <button class="nav-btn" data-tab="lru">
+          <span class="nav-icon">◈</span> LRU Frames
+        </button>
+        <button class="nav-btn" data-tab="feed">
+          <span class="nav-icon">◉</span> Your Feed
+        </button>
+      </nav>
+
+      <div class="sidebar-divider"></div>
+
+      <!-- Config Form -->
+      <div class="config">
+        <div class="config-title">Parameters</div>
+
+        <label class="config-label">Cache size (frames)
+          <input class="config-input" type="number" id="cacheSize" value="5" min="2" max="20" />
+        </label>
+
+        <label class="config-label">Articles
+          <input class="config-input" type="number" id="numArticles" value="200" min="20" max="1000" />
+        </label>
+
+        <label class="config-label">Requests
+          <input class="config-input" type="number" id="numRequests" value="60" min="10" max="300" />
+        </label>
+
+        <label class="config-label">Users
+          <input class="config-input" type="number" id="numUsers" value="15" min="3" max="50" />
+        </label>
+
+        <div class="config-label" style="margin-bottom:6px">Your topics</div>
+        <div class="topic-grid" id="topicGrid"></div>
+
+        <button class="run-btn" id="runBtn" onclick="runSimulation()">
+          Run Simulation
+        </button>
+      </div>
+
+      <div class="sidebar-footer">
+        <span>DAA &amp; OS · PS 06</span>
+      </div>
+    </aside>
+
+    <!-- ── Main Content ── -->
+    <main class="main">
+
+      <!-- TAB: Simulation Overview -->
+      <section class="tab-panel active" id="tab-sim">
+        <div class="panel-header">
+          <h1 class="panel-title">Simulation Overview</h1>
+          <p class="panel-sub">Configure parameters on the left and run the simulation.</p>
+        </div>
+
+        <div id="intro-state" class="intro-state">
+          <div class="intro-icon">◈</div>
+          <p>Set your parameters and hit <strong>Run Simulation</strong> to begin.</p>
+        </div>
+
+        <div id="metrics-grid" class="metrics-grid hidden">
+          <div class="metric-card">
+            <div class="metric-val" id="m-hits">—</div>
+            <div class="metric-lbl">Cache hits</div>
+            <div class="metric-bar"><div class="metric-bar-fill green" id="m-hits-bar"></div></div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-val red" id="m-miss">—</div>
+            <div class="metric-lbl">Page faults</div>
+            <div class="metric-bar"><div class="metric-bar-fill red" id="m-miss-bar"></div></div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-val blue" id="m-ratio">—</div>
+            <div class="metric-lbl">Hit ratio</div>
+            <div class="metric-bar"><div class="metric-bar-fill blue" id="m-ratio-bar"></div></div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-val amber" id="m-speed">—</div>
+            <div class="metric-lbl">DAA speedup</div>
+            <div class="metric-bar"><div class="metric-bar-fill amber" id="m-speed-bar"></div></div>
+          </div>
+        </div>
+
+        <div id="ref-section" class="section-card hidden">
+          <div class="card-title">Reference String</div>
+          <div class="ref-string" id="refString"></div>
+          <div class="ref-legend">
+            <span class="ref-pill hit">HIT</span> cache hit &nbsp;&nbsp;
+            <span class="ref-pill miss">MISS</span> page fault
+          </div>
+        </div>
+
+        <div id="cache-visual" class="section-card hidden">
+          <div class="card-title">Live Cache State (final)</div>
+          <div class="cache-slots" id="cacheSlots"></div>
+        </div>
+      </section>
+
+      <!-- TAB: DAA Benchmark -->
+      <section class="tab-panel" id="tab-daa">
+        <div class="panel-header">
+          <h1 class="panel-title">DAA Benchmark</h1>
+          <p class="panel-sub">Hash-based article index vs. linear scan — space-time tradeoff.</p>
+        </div>
+        <div id="daa-empty" class="intro-state">
+          <div class="intro-icon">⚡</div>
+          <p>Run the simulation to see benchmark results.</p>
+        </div>
+        <div id="daa-content" class="hidden">
+          <div class="section-card">
+            <div class="card-title">Timing Comparison</div>
+            <div class="bar-chart" id="barChart"></div>
+            <div class="speedup-banner" id="speedupBanner"></div>
+          </div>
+          <div class="two-col">
+            <div class="section-card">
+              <div class="card-title">Linear Scan</div>
+              <div class="algo-detail">
+                <div class="algo-complexity">O(n)</div>
+                <p>Scans <strong>every</strong> article on each request. No pre-processing. Fast to set up, slow to query as data grows.</p>
+                <ul>
+                  <li>No extra memory</li>
+                  <li>Always up-to-date</li>
+                  <li>Slow at query time</li>
+                </ul>
+              </div>
+            </div>
+            <div class="section-card highlight-card">
+              <div class="card-title">Hash Index ✓</div>
+              <div class="algo-detail">
+                <div class="algo-complexity blue">O(1) lookup</div>
+                <p>Pre-groups articles by topic once. Each request hits a pre-sorted bucket — independent of total article count.</p>
+                <ul>
+                  <li>O(n) setup cost (once)</li>
+                  <li>O(1) per topic lookup</li>
+                  <li>Extra O(n) space used</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+          <div class="section-card">
+            <div class="card-title">Index Buckets</div>
+            <div class="bucket-grid" id="bucketGrid"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB: LRU Frames -->
+      
+      <section class="tab-panel" id="tab-lru">
+        <div class="panel-header">
+          <h1 class="panel-title">LRU Page Replacement</h1>
+          <p class="panel-sub">Step-by-step frame states across the full request sequence.</p>
+        </div>
+        <div id="lru-empty" class="intro-state">
+          <div class="intro-icon">◈</div>
+          <p>Run the simulation to see frame traces.</p>
+        </div>
+        <div id="lru-content" class="hidden">
+          <div class="section-card">
+            <div class="card-title">Frame Trace Table</div>
+            <div class="table-wrap">
+              <table class="trace-table">
+                <thead>
+                  <tr>
+                    <th>#</th>
+                    <th>User</th>
+                    <th>Result</th>
+                    <th>Evicted</th>
+                    <th>Cache Frames</th>
+                  </tr>
+                </thead>
+                <tbody id="lruTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB: Your Feed -->
+      <section class="tab-panel" id="tab-feed">
+        <div class="panel-header">
+          <h1 class="panel-title">Your Computed Feed</h1>
+          <p class="panel-sub">Top articles ranked for your selected topic preferences.</p>
+        </div>
+        <div id="feed-empty" class="intro-state">
+          <div class="intro-icon">◉</div>
+          <p>Run the simulation to see your personalised feed.</p>
+        </div>
+        <div id="feed-content" class="hidden">
+          <div class="feed-list" id="feedList"></div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <script src="js/data.js"></script>
+  <script src="js/engine.js"></script>
+  <script src="js/ui.js"></script>
+</body>
+</html>
